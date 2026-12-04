@@ -10,6 +10,8 @@ images/project-1.jpg — CODIFY Quiz System
 images/project-2.jpg — Hireverse
 images/project-3.jpg — Shambhoo Design Studio
 images/project-4.jpg — ShetkariSetu
+images/project-5.jpg — IMEDHUB
+images/project-6.jpg — RentX
 The HTML files use relative paths such as src="images/project-1.jpg". Keep the images folder alongside the HTML files. Project page images are clickable and open the original image file.
 
 BUTTONS
@@ -38,4 +40,18 @@ EASIEST WAY TO RUN (Windows): double-click start-portfolio.bat
 Mac/Linux: ./start-portfolio.sh
 
 IMPORTANT: do not open the pages by double-clicking the .html files for the chatbot - browsers block file:// pages from calling Ollama. Use http://localhost:3000.
-Ollama runs on your own computer, so the chatbot only works for visitors if the site is hosted where Ollama is reachable.
+
+ONLINE AI CHAT (GitHub Pages)
+GitHub Pages serves static files and cannot run Ollama or keep an API key secret. The online chatbot uses Ollama Cloud through the Node.js server in server.js, deployed separately as a Render web service.
+
+1. Create an Ollama API key at https://ollama.com/settings/keys.
+2. In Render, create a new Blueprint from this repository and use render.yaml. Add the API key as the OLLAMA_API_KEY environment secret; never put it in assets/config.js or commit it.
+3. After the Render service is deployed, copy its HTTPS URL into chatEndpoint and tagsEndpoint in assets/config.js:
+   chatEndpoint: "https://YOUR-SERVICE.onrender.com/api/chat"
+   tagsEndpoint: "https://YOUR-SERVICE.onrender.com/api/tags"
+4. Commit and push that config change. GitHub Pages will redeploy the portfolio and visitors can use the online chat from any device.
+
+The server uses gemma4:31b on Ollama Cloud by default. Change OLLAMA_MODEL in Render if needed. Ollama Cloud account access and applicable usage/credits are required. The API key remains on the backend, not in the public website.
+
+LOCAL AI CHAT
+Without OLLAMA_API_KEY, server.js keeps its local Ollama behavior and uses llama3.2. Run start-portfolio.bat on Windows or ./start-portfolio.sh on Mac/Linux.

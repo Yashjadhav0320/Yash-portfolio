@@ -5,8 +5,13 @@
   const C = window.PORTFOLIO_CONFIG || {};
 
   const MODEL = C.ollamaModel || "llama3.2";
-  const CHAT_ENDPOINT = "/api/chat";
-  const TAGS_ENDPOINT = C.tagsEndpoint || "/api/tags";
+  const isGitHubPages = window.location.hostname.endsWith(".github.io");
+  const CHAT_ENDPOINT =
+    C.chatEndpoint || (isGitHubPages ? "" : "/api/chat");
+  const TAGS_ENDPOINT = C.tagsEndpoint ||
+    (CHAT_ENDPOINT && /^https?:\/\//i.test(CHAT_ENDPOINT)
+      ? new URL("/api/tags", CHAT_ENDPOINT).href
+      : "/api/tags");
 
   const SYSTEM = [
     "You are the AI assistant on Yash Jadhav's portfolio website.",
@@ -24,6 +29,8 @@
     "- Hireverse: recruitment web application concept for candidates and recruiters.",
     "- Shambhoo Design Studio: creative studio website concept.",
     "- ShetkariSetu: farmer-support platform concept.",
+    "- IMEDHUB: college academic information website for MCA students (syllabus, timetable, PYQ, announcements).",
+    "- RentX: car rental website with fleet, pricing and booking.",
     "- These projects are concepts or works in progress, not necessarily live products.",
     "- Yash is open to connecting with developers and discussing entry-level opportunities.",
     "- Email: yj64487@gmail.com",
@@ -204,6 +211,10 @@
 
   // Call Node.js backend
   async function callOllama(element) {
+    if (!CHAT_ENDPOINT) {
+      throw new Error("CONFIG");
+    }
+
     const response = await fetch(CHAT_ENDPOINT, {
       method: "POST",
       headers: {
@@ -227,12 +238,25 @@
         response.status === 404 &&
         /not found/i.test(details)
       ) {
-        throw new Error("MODEL");
+        throw new Error(
+          /^https?:\/\//i.test(CHAT_ENDPOINT)
+            ? "CLOUD_MODEL"
+            : "MODEL"
+        );
       }
 
-      throw new Error(
-        "AI server returned HTTP " + response.status
-      );
+      let message = "AI server returned HTTP " + response.status;
+
+      try {
+        const data = JSON.parse(details);
+        if (typeof data.error === "string") {
+          message = data.error;
+        }
+      } catch (_) {}
+
+      const error = new Error(message);
+      error.statusCode = response.status;
+      throw error;
     }
 
     return await streamResponse(response, element);
@@ -244,6 +268,10 @@
       return "cors";
     }
 
+    if (!CHAT_ENDPOINT) {
+      return "config";
+    }
+
     try {
       const response = await fetch(TAGS_ENDPOINT);
 
@@ -251,18 +279,7 @@
         return "off";
       }
 
-      const data = await response.json();
-
-      const models = (data.models || []).map(
-        model => model.name
-      );
-
-      const installed = models.some(name =>
-        name === MODEL ||
-        name.split(":")[0] === MODEL.split(":")[0]
-      );
-
-      return installed ? "other" : "model";
+      return "other";
 
     } catch (_) {
       return "off";
@@ -271,16 +288,22 @@
 
   const MESSAGES = {
     off:
-      "Cannot connect to Ollama. Please check that your portfolio server and Ollama are running.",
+      "Cannot connect to the online AI service. Please try again later.",
 
     cors:
       "Please open your portfolio through http://localhost:3000 instead of opening index.html directly.",
 
+    config:
+      "The online AI service is not configured for this GitHub Pages site yet.",
+
     model:
       "The model " + MODEL + " is not installed. Install it using: ollama pull " + MODEL,
 
+    cloudModel:
+      "The configured Ollama Cloud model was not found. Check OLLAMA_MODEL on the chat backend.",
+
     other:
-      "Something went wrong connecting to the AI. Please restart your portfolio server and try again."
+      "Something went wrong connecting to the AI. Please try again."
   };
 
   // Send question
@@ -328,8 +351,15 @@
 
       let reason = "other";
 
-      if (error.message === "MODEL") {
+      if (error.message === "CONFIG") {
+        reason = "config";
+      } else if (error.message === "CLOUD_MODEL") {
+        reason = "cloudModel";
+      } else if (error.message === "MODEL") {
         reason = "model";
+      } else if (error.statusCode) {
+        element.textContent = error.message;
+        return;
       } else {
         reason = await diagnose();
       }

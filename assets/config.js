@@ -8,10 +8,7 @@ window.PORTFOLIO_CONFIG = {
   // Ollama model
   ollamaModel: "llama3.2",
 
-  // Only use the Node.js backend
-  ollamaEndpoints: [
-    "/api/chat"
-  ],
-
-  tagsEndpoint: "/api/tags"
+  // Set these to the deployed Render service endpoints for GitHub Pages.
+  chatEndpoint: "",
+  tagsEndpoint: ""
 };

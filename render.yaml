@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: yash-portfolio-chat
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: OLLAMA_API_KEY
+        sync: false
+      - key: OLLAMA_MODEL
+        value: gemma4:31b
+      - key: PORTFOLIO_ORIGIN
+        value: https://yashjadhav0320.github.io
